@@ -1,0 +1,12 @@
+[package]
+name = "kora-render-svg"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+kora-math.workspace = true
+kora-brep.workspace = true
+kora-semantics.workspace = true

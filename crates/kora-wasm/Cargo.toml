@@ -1,0 +1,21 @@
+[package]
+name = "kora-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+glam.workspace = true
+slotmap.workspace = true
+earcutr.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+kora-math.workspace = true
+kora-brep.workspace = true
+kora-semantics.workspace = true
+kora-ops.workspace = true
+kora-render-svg.workspace = true

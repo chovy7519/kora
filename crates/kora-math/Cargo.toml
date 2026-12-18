@@ -1,0 +1,10 @@
+[package]
+name = "kora-math"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+glam.workspace = true
+robust.workspace = true
+serde.workspace = true
