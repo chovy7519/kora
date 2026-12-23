@@ -1,8 +1,13 @@
 [package]
 name = "kora-mcp"
+description = "Kora CLI and 9-tool Spatial Semantic Protocol (SSP) MCP Server over stdio"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [[bin]]
 name = "kora"

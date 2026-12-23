@@ -24,7 +24,8 @@ impl PlanarBRep {
             }
             let holes = self.face_hole_points(fid);
 
-            let mut pts_3d: Vec<DVec3> = Vec::with_capacity(outer.len() + holes.iter().map(|h| h.len()).sum::<usize>());
+            let mut pts_3d: Vec<DVec3> =
+                Vec::with_capacity(outer.len() + holes.iter().map(|h| h.len()).sum::<usize>());
             let mut coords_2d: Vec<f64> = Vec::with_capacity(pts_3d.capacity() * 2);
             let mut hole_indices: Vec<usize> = Vec::with_capacity(holes.len());
 
@@ -63,7 +64,7 @@ impl PlanarBRep {
             }
 
             let idx_start = mesh.indices.len();
-            for tri in tris.chunks_exact(3) {
+            for tri in tris.as_chunks::<3>().0 {
                 let (i0, i1, i2) = (tri[0], tri[1], tri[2]);
                 let p0 = pts_3d[i0];
                 let p1 = pts_3d[i1];

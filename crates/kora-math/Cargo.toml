@@ -1,8 +1,13 @@
 [package]
 name = "kora-math"
+description = "f64 Z-up metric GeoFrame, exact geometric predicates, Plane64, and CurveMeta primitives for Kora"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 glam.workspace = true

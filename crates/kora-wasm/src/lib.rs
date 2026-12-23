@@ -173,9 +173,11 @@ impl KoraWasmSession {
     pub fn load_qingsheng_demo(&mut self) -> Result<String, JsValue> {
         self.engine = KoraEngine::new();
         let ops = build_qingsheng_demo_ops();
-        let res = self
-            .engine
-            .apply_ops(ops, false, Some("Load Qingsheng waterfront prototype".into()));
+        let res = self.engine.apply_ops(
+            ops,
+            false,
+            Some("Load Qingsheng waterfront prototype".into()),
+        );
         if let Some(err) = &res.error {
             return Err(JsValue::from_str(err));
         }
@@ -374,7 +376,8 @@ impl KoraWasmSession {
                 [k.x, k.y]
             })
             .collect();
-        let part: MassPart = serde_json::from_str(&format!("\"{part_str}\"")).unwrap_or(MassPart::Slab);
+        let part: MassPart =
+            serde_json::from_str(&format!("\"{part_str}\"")).unwrap_or(MassPart::Slab);
 
         let op = SpatialOp::Compose(TierBOp::PlaceMass {
             uid: uid.to_string(),
@@ -462,7 +465,9 @@ impl KoraWasmSession {
             created: Vec::new(),
             modified: vec![mass_uid.to_string()],
             deleted: Vec::new(),
-            semantic_updates: vec![format!("Erased edge & healed coplanar faces on `{mass_uid}`")],
+            semantic_updates: vec![format!(
+                "Erased edge & healed coplanar faces on `{mass_uid}`"
+            )],
             metrics_delta: Some(kora_ops::MetricsDelta {
                 far: kora_ops::engine::ScalarDelta {
                     before: before_m.far,
@@ -556,14 +561,15 @@ impl KoraWasmSession {
         pivot_yup_json: &str,
         angle_deg: f64,
     ) -> Result<String, JsValue> {
-        let pivot_opt: Option<[f64; 3]> = if pivot_yup_json.trim().is_empty() || pivot_yup_json.trim() == "null" {
-            None
-        } else {
-            Some(
-                serde_json::from_str(pivot_yup_json)
-                    .map_err(|e| JsValue::from_str(&format!("invalid pivot_yup: {e}")))?,
-            )
-        };
+        let pivot_opt: Option<[f64; 3]> =
+            if pivot_yup_json.trim().is_empty() || pivot_yup_json.trim() == "null" {
+                None
+            } else {
+                Some(
+                    serde_json::from_str(pivot_yup_json)
+                        .map_err(|e| JsValue::from_str(&format!("invalid pivot_yup: {e}")))?,
+                )
+            };
         let res = self.mutate_mass_brep(mass_uid, |brep, bounds, _tol| {
             let pivot_k = pivot_opt
                 .map(from_yup_f64)
@@ -584,14 +590,15 @@ impl KoraWasmSession {
         sy_yup_height: f64,
         sz_yup_plan: f64,
     ) -> Result<String, JsValue> {
-        let pivot_opt: Option<[f64; 3]> = if pivot_yup_json.trim().is_empty() || pivot_yup_json.trim() == "null" {
-            None
-        } else {
-            Some(
-                serde_json::from_str(pivot_yup_json)
-                    .map_err(|e| JsValue::from_str(&format!("invalid pivot_yup: {e}")))?,
-            )
-        };
+        let pivot_opt: Option<[f64; 3]> =
+            if pivot_yup_json.trim().is_empty() || pivot_yup_json.trim() == "null" {
+                None
+            } else {
+                Some(
+                    serde_json::from_str(pivot_yup_json)
+                        .map_err(|e| JsValue::from_str(&format!("invalid pivot_yup: {e}")))?,
+                )
+            };
         // Map Three.js (sx, sy=height, sz=planY) -> Kernel Z-up (sx, sy=planY, sz=height)
         let scale_k = DVec3::new(sx_yup, sz_yup_plan, sy_yup_height);
         let res = self.mutate_mass_brep(mass_uid, |brep, bounds, _tol| {
@@ -608,6 +615,7 @@ impl KoraWasmSession {
     }
 
     /// Fixed Numeric BoxEdit: directly set exact kernel-space center X/Y, base Z, and/or exact W/D/H dimensions (meters).
+    #[allow(clippy::too_many_arguments)]
     pub fn set_mass_box_numeric(
         &mut self,
         mass_uid: &str,
@@ -773,9 +781,10 @@ impl KoraWasmSession {
                     positions.extend_from_slice(&to_yup_f32(p));
                 }
                 let mut indices: Vec<u32> = Vec::with_capacity(tris.len());
-                for tri in tris.chunks_exact(3) {
+                for tri in tris.as_chunks::<3>().0 {
                     let (i0, i1, i2) = (tri[0], tri[1], tri[2]);
-                    let cross = (pts_world[i1] - pts_world[i0]).cross(pts_world[i2] - pts_world[i0]);
+                    let cross =
+                        (pts_world[i1] - pts_world[i0]).cross(pts_world[i2] - pts_world[i0]);
                     if cross.dot(n_w) >= 0.0 {
                         indices.push(i0 as u32);
                         indices.push(i1 as u32);
@@ -792,10 +801,8 @@ impl KoraWasmSession {
                 let push_ring_edges = |ring: &[DVec3], buf: &mut Vec<f32>| {
                     for i in 0..ring.len() {
                         let a = to_yup_f32(node.transform.transform_point3(ring[i]));
-                        let b = to_yup_f32(
-                            node.transform
-                                .transform_point3(ring[(i + 1) % ring.len()]),
-                        );
+                        let b =
+                            to_yup_f32(node.transform.transform_point3(ring[(i + 1) % ring.len()]));
                         buf.extend_from_slice(&a);
                         buf.extend_from_slice(&b);
                     }
@@ -1010,16 +1017,22 @@ impl KoraWasmSession {
     }
 
     /// Losslessly export UDS `PrototypeSpecV2` + `previewBlocks` normalized for UDS sidebar cards!
-    pub fn export_uds_prototype_v2(&self, id: &str, name: &str, subtitle: &str) -> Result<String, JsValue> {
+    pub fn export_uds_prototype_v2(
+        &self,
+        id: &str,
+        name: &str,
+        subtitle: &str,
+    ) -> Result<String, JsValue> {
         let w = self.engine.world();
         let spec = extract_uds_prototype_spec_v2(w, id, name, subtitle, &self.engine.tol);
         let mut val = serde_json::to_value(&spec).map_err(|e| JsValue::from_str(&e.to_string()))?;
 
         // Attach normalized previewBlocks (unit square [0..1]x[0..1]) so UDS sidebar renders a crisp miniature!
-        let bounds = kora_math::Aabb2::from_points(&w.site.outer_ring).unwrap_or(kora_math::Aabb2 {
-            min: DVec2::ZERO,
-            max: DVec2::new(100.0, 100.0),
-        });
+        let bounds =
+            kora_math::Aabb2::from_points(&w.site.outer_ring).unwrap_or(kora_math::Aabb2 {
+                min: DVec2::ZERO,
+                max: DVec2::new(100.0, 100.0),
+            });
         let span = bounds.size().x.max(bounds.size().y).max(1.0);
         let (metrics, _) = evaluate_world(w, &self.engine.tol);
 
@@ -1063,7 +1076,11 @@ impl KoraWasmSession {
 impl KoraWasmSession {
     fn mutate_mass_brep<F>(&mut self, mass_uid: &str, f: F) -> MutationResult
     where
-        F: FnOnce(&mut kora_brep::PlanarBRep, kora_math::Aabb3, &kora_math::Tolerance) -> Result<String, String>,
+        F: FnOnce(
+            &mut kora_brep::PlanarBRep,
+            kora_math::Aabb3,
+            &kora_math::Tolerance,
+        ) -> Result<String, String>,
     {
         let txn_id = self.engine.next_txn_id;
         let branch_name = self.engine.active_branch.clone();
@@ -1161,7 +1178,12 @@ impl KoraWasmSession {
 
     fn mutate_face_by_key<F>(&mut self, mass_uid: &str, face_key: &str, f: F) -> MutationResult
     where
-        F: FnOnce(&mut kora_brep::PlanarBRep, kora_brep::FaceId, u64, &kora_math::Tolerance) -> Result<String, String>,
+        F: FnOnce(
+            &mut kora_brep::PlanarBRep,
+            kora_brep::FaceId,
+            u64,
+            &kora_math::Tolerance,
+        ) -> Result<String, String>,
     {
         let txn_id = self.engine.next_txn_id;
         let branch_name = self.engine.active_branch.clone();
@@ -1334,8 +1356,14 @@ fn build_qingsheng_demo_ops() -> Vec<SpatialOp> {
             floor_height: Some(3.8),
             ground_floor_height: Some(5.0),
             program: vec![
-                ProgramShare { use_kind: BuildingUse::Commercial, share: 0.35 },
-                ProgramShare { use_kind: BuildingUse::Research, share: 0.65 },
+                ProgramShare {
+                    use_kind: BuildingUse::Commercial,
+                    share: 0.35,
+                },
+                ProgramShare {
+                    use_kind: BuildingUse::Research,
+                    share: 0.65,
+                },
             ],
             tags: vec!["street_frontage".into(), "lingnan_qilou".into()],
         }),
@@ -1355,7 +1383,10 @@ fn build_qingsheng_demo_ops() -> Vec<SpatialOp> {
             floors: 7,
             floor_height: Some(3.6),
             ground_floor_height: Some(4.5),
-            program: vec![ProgramShare { use_kind: BuildingUse::Research, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Research,
+                share: 1.0,
+            }],
             tags: vec!["courtyard_enclosure".into(), "waterfront_stepped".into()],
         }),
         SpatialOp::Compose(TierBOp::PlaceMass {
@@ -1372,7 +1403,10 @@ fn build_qingsheng_demo_ops() -> Vec<SpatialOp> {
             floors: 2,
             floor_height: Some(4.2),
             ground_floor_height: Some(4.8),
-            program: vec![ProgramShare { use_kind: BuildingUse::Culture, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Culture,
+                share: 1.0,
+            }],
             tags: vec!["waterfront_landmark".into()],
         }),
         SpatialOp::Compose(TierBOp::StepBack {
@@ -1430,7 +1464,10 @@ fn build_qingsheng_demo_ops() -> Vec<SpatialOp> {
             floor: 3,
             width: 6.0,
             height: Some(3.8),
-            program: vec![ProgramShare { use_kind: BuildingUse::Community, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Community,
+                share: 1.0,
+            }],
         }),
         SpatialOp::Sketch(TierAOp::PushPull {
             target_face: "mass:water_pavilion/top".into(),
@@ -1446,7 +1483,11 @@ fn build_qingsheng_demo_ops() -> Vec<SpatialOp> {
                 rhythm: Some(FacadeRhythm::Tripartite),
                 bay_module_m: Some(8.4),
                 arcade_depth_m: Some(4.2),
-                palette: vec!["lingnan_grey_brick".into(), "warm_stone".into(), "low_e_glass".into()],
+                palette: vec![
+                    "lingnan_grey_brick".into(),
+                    "warm_stone".into(),
+                    "low_e_glass".into(),
+                ],
                 origin: SemanticOrigin::UserPinned,
             },
         }),
@@ -1459,7 +1500,11 @@ fn build_qingsheng_demo_ops() -> Vec<SpatialOp> {
                 rhythm: Some(FacadeRhythm::TerracedGreen),
                 bay_module_m: Some(8.4),
                 arcade_depth_m: Some(3.0),
-                palette: vec!["light_concrete".into(), "timber_louver".into(), "vertical_greenery".into()],
+                palette: vec![
+                    "light_concrete".into(),
+                    "timber_louver".into(),
+                    "vertical_greenery".into(),
+                ],
                 origin: SemanticOrigin::AiAuthored,
             },
         }),

@@ -88,7 +88,11 @@ pub struct FloorStructure {
 }
 
 impl FloorStructure {
-    pub fn new(base_elevation: f64, typical_floor_height: f64, ground_floor_height: Option<f64>) -> Self {
+    pub fn new(
+        base_elevation: f64,
+        typical_floor_height: f64,
+        ground_floor_height: Option<f64>,
+    ) -> Self {
         Self {
             base_elevation,
             ground_floor_height,
@@ -117,7 +121,8 @@ impl FloorStructure {
         while z + 0.5 < max_z {
             let fh = if first {
                 first = false;
-                self.ground_floor_height.unwrap_or(self.typical_floor_height)
+                self.ground_floor_height
+                    .unwrap_or(self.typical_floor_height)
             } else {
                 self.typical_floor_height
             };

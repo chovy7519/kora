@@ -77,7 +77,11 @@ impl FacadeControl {
                 rhythm: Some(FacadeRhythm::TerracedGreen),
                 bay_module_m: Some(8.4),
                 arcade_depth_m: Some(3.0),
-                palette: vec!["light_concrete".into(), "timber_louver".into(), "low_e_glass".into()],
+                palette: vec![
+                    "light_concrete".into(),
+                    "timber_louver".into(),
+                    "low_e_glass".into(),
+                ],
                 origin,
             },
             FacadeInterface::Courtyard => Self {

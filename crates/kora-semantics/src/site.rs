@@ -140,9 +140,9 @@ impl SiteContext {
     }
 
     pub fn find_edge_by_uid(&self, uid: &str) -> Option<&SiteEdge> {
-        self.edges
-            .iter()
-            .find(|e| e.uid.eq_ignore_ascii_case(uid) || format!("edge:{}", e.uid).eq_ignore_ascii_case(uid))
+        self.edges.iter().find(|e| {
+            e.uid.eq_ignore_ascii_case(uid) || format!("edge:{}", e.uid).eq_ignore_ascii_case(uid)
+        })
     }
 
     pub fn setback_envelope(&self) -> Option<Vec<DVec2>> {

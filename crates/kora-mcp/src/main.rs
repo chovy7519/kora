@@ -100,7 +100,10 @@ fn main() {
                 ),
             )
             .unwrap();
-            println!("Rendered plan.svg, iso.svg, elevation.svg to {}", out_dir.display());
+            println!(
+                "Rendered plan.svg, iso.svg, elevation.svg to {}",
+                out_dir.display()
+            );
         }
         _ => {
             println!(
@@ -188,7 +191,10 @@ mod tests {
 
         // 5. Render annotated ISO SVG via MCP
         let svg_res = srv
-            .call_tool("spatial_render", &json!({ "view": "iso", "annotate_ids": true }))
+            .call_tool(
+                "spatial_render",
+                &json!({ "view": "iso", "annotate_ids": true }),
+            )
             .unwrap();
         let svg = svg_res["svg"].as_str().unwrap();
         assert!(svg.starts_with("<svg"));
@@ -196,7 +202,10 @@ mod tests {
 
         // 6. Export lossless UDS PrototypeSpecV2 via spatial_query
         let gram = srv
-            .call_tool("spatial_query", &json!({ "query": "extract_grammar", "id": "custom:test" }))
+            .call_tool(
+                "spatial_query",
+                &json!({ "query": "extract_grammar", "id": "custom:test" }),
+            )
             .unwrap();
         assert_eq!(gram["schemaVersion"], 2);
         assert!(gram["grammar"]["edgePolicy"]["frontageRatio"].is_number());

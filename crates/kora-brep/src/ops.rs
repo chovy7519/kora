@@ -44,7 +44,11 @@ impl PlanarBRep {
         txn_id: u64,
         tol: &Tolerance,
     ) -> Result<Vec<FaceId>, BRepError> {
-        let face = self.faces.get(face_id).ok_or(BRepError::FaceNotFound)?.clone();
+        let face = self
+            .faces
+            .get(face_id)
+            .ok_or(BRepError::FaceNotFound)?
+            .clone();
         let plane = face.plane;
         let q0 = plane.project_point(p0);
         let q1 = plane.project_point(p1);
@@ -169,7 +173,11 @@ impl PlanarBRep {
                 "inset distance must be positive".into(),
             ));
         }
-        let face = self.faces.get(face_id).ok_or(BRepError::FaceNotFound)?.clone();
+        let face = self
+            .faces
+            .get(face_id)
+            .ok_or(BRepError::FaceNotFound)?
+            .clone();
         let plane = face.plane;
         let outer_3d = self.face_outer_points(face_id);
         let outer_2d: Vec<DVec2> = outer_3d.iter().map(|&p| plane.to_2d(p)).collect();
@@ -230,12 +238,18 @@ impl PlanarBRep {
         txn_id: u64,
         tol: &Tolerance,
     ) -> Result<(FaceId, FaceId), BRepError> {
-        let face = self.faces.get(face_id).ok_or(BRepError::FaceNotFound)?.clone();
+        let face = self
+            .faces
+            .get(face_id)
+            .ok_or(BRepError::FaceNotFound)?
+            .clone();
         let plane = face.plane;
         let mut inner_3d: Vec<DVec3> = poly_3d.iter().map(|&p| plane.project_point(p)).collect();
         inner_3d = crate::brep::dedup_points_3d(&inner_3d, tol.snap_dist);
         if inner_3d.len() < 3 {
-            return Err(BRepError::DegeneratePolygon("imprint polygon has < 3 vertices".into()));
+            return Err(BRepError::DegeneratePolygon(
+                "imprint polygon has < 3 vertices".into(),
+            ));
         }
 
         let outer_3d = self.face_outer_points(face_id);
@@ -246,7 +260,9 @@ impl PlanarBRep {
             inner_3d.reverse();
         }
         if signed_area(&inner_2d).abs() < tol.min_area {
-            return Err(BRepError::DegeneratePolygon("imprint polygon area too small".into()));
+            return Err(BRepError::DegeneratePolygon(
+                "imprint polygon area too small".into(),
+            ));
         }
 
         // Clip the imprinted polygon against the host face outer ring if host is convex,
@@ -263,8 +279,12 @@ impl PlanarBRep {
         let mut existing_holes = self.face_hole_points(face_id);
         let touches_boundary = inner_2d.iter().any(|&p| {
             (0..outer_2d.len()).any(|i| {
-                kora_math::segment_distance_2d(p, p, outer_2d[i], outer_2d[(i + 1) % outer_2d.len()])
-                    < 0.05
+                kora_math::segment_distance_2d(
+                    p,
+                    p,
+                    outer_2d[i],
+                    outer_2d[(i + 1) % outer_2d.len()],
+                ) < 0.05
             })
         });
         let final_inner_3d = if touches_boundary {
@@ -376,16 +396,23 @@ impl PlanarBRep {
         }
         let dir_norm = direction.normalize_or_zero();
         if dir_norm.length_squared() < 0.5 {
-            return Err(BRepError::OperationFailed("zero push/pull direction".into()));
+            return Err(BRepError::OperationFailed(
+                "zero push/pull direction".into(),
+            ));
         }
-        let face = self.faces.get(face_id).ok_or(BRepError::FaceNotFound)?.clone();
+        let face = self
+            .faces
+            .get(face_id)
+            .ok_or(BRepError::FaceNotFound)?
+            .clone();
         let delta = dir_norm * distance;
         // If direction is nearly tangent to the face plane, extrude_new would create degenerate zero-height walls -> use MoveFace.
-        let effective_mode = if mode == PushPullMode::ExtrudeNew && dir_norm.dot(face.plane.normal).abs() < 0.1 {
-            PushPullMode::MoveFace
-        } else {
-            mode
-        };
+        let effective_mode =
+            if mode == PushPullMode::ExtrudeNew && dir_norm.dot(face.plane.normal).abs() < 0.1 {
+                PushPullMode::MoveFace
+            } else {
+                mode
+            };
 
         match effective_mode {
             PushPullMode::MoveFace => {
@@ -518,34 +545,66 @@ impl PlanarBRep {
         txn_id: u64,
         tol: &Tolerance,
     ) -> Result<Vec<FaceId>, BRepError> {
+        type PendingFace = (
+            Vec<DVec3>,
+            Vec<Vec<DVec3>>,
+            FaceProvenance,
+            Option<FaceRole>,
+            Option<crate::FacadeControl>,
+            Option<u32>,
+        );
         let existing_faces: Vec<FaceId> = self.faces.keys().collect();
-        let mut new_faces: Vec<(Vec<DVec3>, Vec<Vec<DVec3>>, FaceProvenance, Option<FaceRole>, Option<crate::FacadeControl>, Option<u32>)> = Vec::new();
+        let mut new_faces: Vec<PendingFace> = Vec::new();
         let mut cut_segments_2d: Vec<(DVec2, DVec2)> = Vec::new();
 
         for fid in existing_faces {
             let face = self.faces[fid].clone();
             let outer = self.face_outer_points(fid);
             let holes = self.face_hole_points(fid);
-            let dists: Vec<f64> = outer.iter().map(|&p| cut_plane.signed_distance(p)).collect();
+            let dists: Vec<f64> = outer
+                .iter()
+                .map(|&p| cut_plane.signed_distance(p))
+                .collect();
             let has_pos = dists.iter().any(|&d| d > tol.plane_dist);
             let has_neg = dists.iter().any(|&d| d < -tol.plane_dist);
 
             if !has_pos && !has_neg {
                 // Coplanar with cut plane
                 if matches!(keep, SliceKeep::KeepBoth | SliceKeep::KeepPositive) {
-                    new_faces.push((outer, holes, face.provenance, face.role, face.facade, face.material_id));
+                    new_faces.push((
+                        outer,
+                        holes,
+                        face.provenance,
+                        face.role,
+                        face.facade,
+                        face.material_id,
+                    ));
                 }
                 continue;
             }
             if has_pos && !has_neg {
                 if matches!(keep, SliceKeep::KeepPositive | SliceKeep::KeepBoth) {
-                    new_faces.push((outer, holes, face.provenance, face.role, face.facade, face.material_id));
+                    new_faces.push((
+                        outer,
+                        holes,
+                        face.provenance,
+                        face.role,
+                        face.facade,
+                        face.material_id,
+                    ));
                 }
                 continue;
             }
             if has_neg && !has_pos {
                 if matches!(keep, SliceKeep::KeepNegative | SliceKeep::KeepBoth) {
-                    new_faces.push((outer, holes, face.provenance, face.role, face.facade, face.material_id));
+                    new_faces.push((
+                        outer,
+                        holes,
+                        face.provenance,
+                        face.role,
+                        face.facade,
+                        face.material_id,
+                    ));
                 }
                 continue;
             }
@@ -567,14 +626,15 @@ impl PlanarBRep {
                         .partial_cmp(&b.dot(t2))
                         .unwrap_or(std::cmp::Ordering::Equal)
                 });
-                for pair in pts2.chunks_exact(2) {
+                for pair in pts2.as_chunks::<2>().0 {
                     if pair[0].distance(pair[1]) > tol.snap_dist {
                         cut_segments_2d.push((pair[0], pair[1]));
                     }
                 }
             }
 
-            if matches!(keep, SliceKeep::KeepPositive | SliceKeep::KeepBoth) && pos_ring.len() >= 3 {
+            if matches!(keep, SliceKeep::KeepPositive | SliceKeep::KeepBoth) && pos_ring.len() >= 3
+            {
                 new_faces.push((
                     pos_ring,
                     Vec::new(),
@@ -591,7 +651,8 @@ impl PlanarBRep {
                     face.material_id,
                 ));
             }
-            if matches!(keep, SliceKeep::KeepNegative | SliceKeep::KeepBoth) && neg_ring.len() >= 3 {
+            if matches!(keep, SliceKeep::KeepNegative | SliceKeep::KeepBoth) && neg_ring.len() >= 3
+            {
                 new_faces.push((
                     neg_ring,
                     Vec::new(),
@@ -697,7 +758,11 @@ impl PlanarBRep {
         txn_id: u64,
         tol: &Tolerance,
     ) -> Result<Option<FaceId>, BRepError> {
-        let edge = self.edges.get(edge_id).ok_or(BRepError::EdgeNotFound)?.clone();
+        let edge = self
+            .edges
+            .get(edge_id)
+            .ok_or(BRepError::EdgeNotFound)?
+            .clone();
         if edge.coedges.len() != 2 {
             // If dangling construction edge, just remove it cleanly.
             if edge.coedges.is_empty() {
@@ -750,7 +815,11 @@ impl PlanarBRep {
                     continue;
                 }
                 let e = &self.edges[ce.edge];
-                let (from, to) = if ce.forward { (e.v0, e.v1) } else { (e.v1, e.v0) };
+                let (from, to) = if ce.forward {
+                    (e.v0, e.v1)
+                } else {
+                    (e.v1, e.v0)
+                };
                 next_map.insert(from, to);
             }
         }
@@ -828,11 +897,7 @@ impl PlanarBRep {
     }
 
     pub fn scale_around(&mut self, pivot: DVec3, scale: DVec3) {
-        let safe = DVec3::new(
-            scale.x.max(0.05),
-            scale.y.max(0.05),
-            scale.z.max(0.05),
-        );
+        let safe = DVec3::new(scale.x.max(0.05), scale.y.max(0.05), scale.z.max(0.05));
         let mat = DMat4::from_translation(pivot)
             * DMat4::from_scale(safe)
             * DMat4::from_translation(-pivot);
@@ -980,7 +1045,10 @@ fn clip_ring_3d(
             crossings.push(a);
         }
     }
-    (crate::brep::dedup_points_3d(&out, eps), crate::brep::dedup_points_3d(&crossings, eps))
+    (
+        crate::brep::dedup_points_3d(&out, eps),
+        crate::brep::dedup_points_3d(&crossings, eps),
+    )
 }
 
 fn chain_segments_2d(segments: &[(DVec2, DVec2)], tol: f64) -> Vec<Vec<DVec2>> {

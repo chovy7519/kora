@@ -225,7 +225,10 @@ pub fn extract_uds_prototype_spec_v2(
             MassPart::Podium => {
                 has_podium = true;
                 podium_floors = Some(podium_floors.map_or(floors, |p| p.max(floors)));
-                podium_fh = sem.floors.ground_floor_height.or(Some(sem.floors.typical_floor_height));
+                podium_fh = sem
+                    .floors
+                    .ground_floor_height
+                    .or(Some(sem.floors.typical_floor_height));
                 sw.slab += 1.0;
             }
             MassPart::Tower => {
@@ -235,7 +238,8 @@ pub fn extract_uds_prototype_spec_v2(
             }
             MassPart::Bridge => {
                 bridge_count += 1;
-                let bf = (bounds.min.z / world.site.controls.default_floor_height.max(1.0)).round() as u32;
+                let bf = (bounds.min.z / world.site.controls.default_floor_height.max(1.0)).round()
+                    as u32;
                 bridge_min_floor = bridge_min_floor.min(bf);
             }
             MassPart::Pavilion | MassPart::Canopy => {
@@ -377,7 +381,11 @@ pub fn extract_uds_prototype_spec_v2(
         }
     }
 
-    let has_water_edge = world.site.edges.iter().any(|e| e.kind == SiteEdgeKind::Water);
+    let has_water_edge = world
+        .site
+        .edges
+        .iter()
+        .any(|e| e.kind == SiteEdgeKind::Water);
     let waterfront_stepping = has_water_edge && step_masses > 0;
     let pattern = if has_podium && has_tower {
         "podiumTower"

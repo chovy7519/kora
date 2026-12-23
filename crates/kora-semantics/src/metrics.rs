@@ -107,7 +107,9 @@ pub fn evaluate_world(world: &SpatialWorld, tol: &Tolerance) -> (UrbanMetrics, V
         }
 
         // Exact floor-slice GFA via Green's Theorem on real 3D BRep.
-        let slice_zs = sem.floors.floor_sample_elevations(bounds.min.z, bounds.max.z);
+        let slice_zs = sem
+            .floors
+            .floor_sample_elevations(bounds.min.z, bounds.max.z);
         let floor_areas: Vec<f64> = slice_zs
             .iter()
             .map(|&z| brep.horizontal_slice_area(z))
@@ -139,7 +141,10 @@ pub fn evaluate_world(world: &SpatialWorld, tol: &Tolerance) -> (UrbanMetrics, V
         let mut f_total = 0usize;
         let mut f_ctrl = 0usize;
         for f in brep.faces.values() {
-            if matches!(f.role, Some(FaceRole::Facade { .. } | FaceRole::CourtWall { .. })) {
+            if matches!(
+                f.role,
+                Some(FaceRole::Facade { .. } | FaceRole::CourtWall { .. })
+            ) {
                 f_total += 1;
                 if f.facade.is_some() {
                     f_ctrl += 1;
@@ -309,7 +314,8 @@ pub fn evaluate_world(world: &SpatialWorld, tol: &Tolerance) -> (UrbanMetrics, V
     let far = total_gfa / site_area;
     let coverage = (total_footprint / site_area).clamp(0.0, 1.0);
     let void_area: f64 = world.voids.values().map(|v| v.metrics.area_m2).sum();
-    let open_space_ratio = ((site_area - total_footprint).max(void_area) / site_area).clamp(0.0, 1.0);
+    let open_space_ratio =
+        ((site_area - total_footprint).max(void_area) / site_area).clamp(0.0, 1.0);
 
     if let Some(max_far) = world.site.controls.max_far {
         if far > max_far + 0.02 {

@@ -360,8 +360,9 @@ impl KoraMcpServer {
                         self.engine.switch_branch(name).map_err(|e| e.to_string())?,
                     )
                     .map_err(|e| e.to_string()),
-                    "list" => serde_json::to_value(self.engine.list_branches())
-                        .map_err(|e| e.to_string()),
+                    "list" => {
+                        serde_json::to_value(self.engine.list_branches()).map_err(|e| e.to_string())
+                    }
                     "diff" => {
                         let other = args
                             .get("compare_with")
@@ -438,7 +439,9 @@ impl KoraMcpServer {
                             .and_then(|v| v.as_str())
                             .ok_or_else(|| "missing `payload`".to_string())?;
                         self.engine = import_kora_json(payload).map_err(|e| e.to_string())?;
-                        Ok(json!({ "status": "imported", "parcel_id": self.engine.world().site.parcel_id }))
+                        Ok(
+                            json!({ "status": "imported", "parcel_id": self.engine.world().site.parcel_id }),
+                        )
                     }
                     _ => Err(format!("unsupported spatial_io ({action}, {format})")),
                 }

@@ -76,9 +76,11 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             north_angle_deg: 0.0,
         },
     };
-    let r1 = server
-        .engine
-        .apply_ops(vec![SpatialOp::Compose(init_op)], false, Some("Init Qingsheng site".into()));
+    let r1 = server.engine.apply_ops(
+        vec![SpatialOp::Compose(init_op)],
+        false,
+        Some("Init Qingsheng site".into()),
+    );
     if r1.error.is_some() {
         return Err(format!("InitSite failed: {:?}", r1.error));
     }
@@ -100,8 +102,14 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             floor_height: Some(3.8),
             ground_floor_height: Some(5.0),
             program: vec![
-                ProgramShare { use_kind: BuildingUse::Commercial, share: 0.35 },
-                ProgramShare { use_kind: BuildingUse::Research, share: 0.65 },
+                ProgramShare {
+                    use_kind: BuildingUse::Commercial,
+                    share: 0.35,
+                },
+                ProgramShare {
+                    use_kind: BuildingUse::Research,
+                    share: 0.65,
+                },
             ],
             tags: vec!["street_frontage".into(), "lingnan_qilou".into()],
         }),
@@ -121,7 +129,10 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             floors: 7,
             floor_height: Some(3.6),
             ground_floor_height: Some(4.5),
-            program: vec![ProgramShare { use_kind: BuildingUse::Research, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Research,
+                share: 1.0,
+            }],
             tags: vec!["courtyard_enclosure".into(), "waterfront_stepped".into()],
         }),
         SpatialOp::Compose(TierBOp::PlaceMass {
@@ -138,7 +149,10 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             floors: 2,
             floor_height: Some(4.2),
             ground_floor_height: Some(4.8),
-            program: vec![ProgramShare { use_kind: BuildingUse::Culture, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Culture,
+                share: 1.0,
+            }],
             tags: vec!["waterfront_landmark".into()],
         }),
         // Sculpt waterfront stepping back away from E1_water!
@@ -201,12 +215,17 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             floor: 3,
             width: 6.0,
             height: Some(3.8),
-            program: vec![ProgramShare { use_kind: BuildingUse::Community, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Community,
+                share: 1.0,
+            }],
         }),
     ];
-    let r2 = server
-        .engine
-        .apply_ops(compose_ops, false, Some("Compose waterfront courtyard skeleton".into()));
+    let r2 = server.engine.apply_ops(
+        compose_ops,
+        false,
+        Some("Compose waterfront courtyard skeleton".into()),
+    );
     if r2.error.is_some() {
         return Err(format!("Compose failed: {:?}", r2.error));
     }
@@ -239,7 +258,11 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
                 rhythm: Some(FacadeRhythm::Tripartite),
                 bay_module_m: Some(8.4),
                 arcade_depth_m: Some(4.2),
-                palette: vec!["lingnan_grey_brick".into(), "warm_stone".into(), "low_e_glass".into()],
+                palette: vec![
+                    "lingnan_grey_brick".into(),
+                    "warm_stone".into(),
+                    "low_e_glass".into(),
+                ],
                 origin: SemanticOrigin::UserPinned,
             },
         }),
@@ -253,7 +276,11 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
                 rhythm: Some(FacadeRhythm::TerracedGreen),
                 bay_module_m: Some(8.4),
                 arcade_depth_m: Some(3.0),
-                palette: vec!["light_concrete".into(), "timber_louver".into(), "vertical_greenery".into()],
+                palette: vec![
+                    "light_concrete".into(),
+                    "timber_louver".into(),
+                    "vertical_greenery".into(),
+                ],
                 origin: SemanticOrigin::AiAuthored,
             },
         }),
@@ -267,9 +294,11 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             pin: true,
         }),
     ];
-    let r3 = server
-        .engine
-        .apply_ops(refine_ops, false, Some("Refine facades and lock landmark".into()));
+    let r3 = server.engine.apply_ops(
+        refine_ops,
+        false,
+        Some("Refine facades and lock landmark".into()),
+    );
     if r3.error.is_some() {
         return Err(format!("Refine failed: {:?}", r3.error));
     }
@@ -336,7 +365,10 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
             floors: 6,
             floor_height: Some(3.8),
             ground_floor_height: None,
-            program: vec![ProgramShare { use_kind: BuildingUse::Office, share: 1.0 }],
+            program: vec![ProgramShare {
+                use_kind: BuildingUse::Office,
+                share: 1.0,
+            }],
             tags: vec!["gateway_tower".into()],
         })],
         false,
@@ -367,7 +399,10 @@ pub fn run_qingsheng_demo(out_dir: &Path) -> Result<serde_json::Value, String> {
     .map_err(|e| e.to_string())?;
 
     // Switch back to main for clean inspection summary
-    server.engine.switch_branch("main").map_err(|e| e.to_string())?;
+    server
+        .engine
+        .switch_branch("main")
+        .map_err(|e| e.to_string())?;
     let inspect_lod0 = server.engine.inspect(0, None, true);
 
     Ok(json!({

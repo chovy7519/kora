@@ -150,7 +150,7 @@ pub fn export_gltf_embedded(world: &SpatialWorld) -> Result<String, OpsError> {
     let mut root_children: Vec<usize> = Vec::new();
 
     let push_aligned = |bin: &mut Vec<u8>, data: &[u8]| -> (usize, usize) {
-        while bin.len() % 4 != 0 {
+        while !bin.len().is_multiple_of(4) {
             bin.push(0);
         }
         let offset = bin.len();
@@ -185,8 +185,8 @@ pub fn export_gltf_embedded(world: &SpatialWorld) -> Result<String, OpsError> {
         }
         for n in &mesh.normals {
             let gn = [n[0], n[2], -n[1]];
-            for k in 0..3 {
-                norm_bytes.extend_from_slice(&gn[k].to_le_bytes());
+            for comp in &gn {
+                norm_bytes.extend_from_slice(&comp.to_le_bytes());
             }
         }
         for &idx in &mesh.indices {
@@ -195,7 +195,8 @@ pub fn export_gltf_embedded(world: &SpatialWorld) -> Result<String, OpsError> {
 
         let (po, pl) = push_aligned(&mut bin, &pos_bytes);
         let bv_pos = buffer_views.len();
-        buffer_views.push(json!({ "buffer": 0, "byteOffset": po, "byteLength": pl, "target": 34962 }));
+        buffer_views
+            .push(json!({ "buffer": 0, "byteOffset": po, "byteLength": pl, "target": 34962 }));
         let acc_pos = accessors.len();
         accessors.push(json!({
             "bufferView": bv_pos,
@@ -208,7 +209,8 @@ pub fn export_gltf_embedded(world: &SpatialWorld) -> Result<String, OpsError> {
 
         let (no, nl) = push_aligned(&mut bin, &norm_bytes);
         let bv_norm = buffer_views.len();
-        buffer_views.push(json!({ "buffer": 0, "byteOffset": no, "byteLength": nl, "target": 34962 }));
+        buffer_views
+            .push(json!({ "buffer": 0, "byteOffset": no, "byteLength": nl, "target": 34962 }));
         let acc_norm = accessors.len();
         accessors.push(json!({
             "bufferView": bv_norm,
@@ -219,7 +221,8 @@ pub fn export_gltf_embedded(world: &SpatialWorld) -> Result<String, OpsError> {
 
         let (io, il) = push_aligned(&mut bin, &idx_bytes);
         let bv_idx = buffer_views.len();
-        buffer_views.push(json!({ "buffer": 0, "byteOffset": io, "byteLength": il, "target": 34963 }));
+        buffer_views
+            .push(json!({ "buffer": 0, "byteOffset": io, "byteLength": il, "target": 34963 }));
         let acc_idx = accessors.len();
         accessors.push(json!({
             "bufferView": bv_idx,
@@ -288,12 +291,19 @@ pub fn export_gltf_embedded(world: &SpatialWorld) -> Result<String, OpsError> {
 /// planar roofs/facades directly from Kora's `PlanarBRep` with welded vertices and zero internal diagonals.
 pub fn export_obj_ngon(world: &SpatialWorld, y_up: bool) -> String {
     let mut out = String::new();
-    let _ = writeln!(out, "# Kora Semantic Spatial Kernel - Clean N-gon Planar OBJ");
+    let _ = writeln!(
+        out,
+        "# Kora Semantic Spatial Kernel - Clean N-gon Planar OBJ"
+    );
     let _ = writeln!(
         out,
         "# Parcel: {} | Coordinate system: {}",
         world.site.parcel_id,
-        if y_up { "Y-up meters (Rhino/SketchUp/Blender default)" } else { "Z-up meters" }
+        if y_up {
+            "Y-up meters (Rhino/SketchUp/Blender default)"
+        } else {
+            "Z-up meters"
+        }
     );
 
     let mut v_offset: usize = 0;
@@ -352,20 +362,28 @@ pub fn export_obj_ngon(world: &SpatialWorld, y_up: bool) -> String {
                 let outer = brep.face_outer_points(fid);
                 let holes = brep.face_hole_points(fid);
                 if single_face_brep
-                    .add_face(&outer, &holes, face.provenance.clone(), None, &kora_math::Tolerance::default())
+                    .add_face(
+                        &outer,
+                        &holes,
+                        face.provenance.clone(),
+                        None,
+                        &kora_math::Tolerance::default(),
+                    )
                     .is_ok()
                 {
                     let mesh = single_face_brep.triangulate();
                     let local_base = v_offset;
                     for p in &mesh.positions {
-                        let wp = node
-                            .transform
-                            .transform_point3(glam::DVec3::new(p[0] as f64, p[1] as f64, p[2] as f64));
+                        let wp = node.transform.transform_point3(glam::DVec3::new(
+                            p[0] as f64,
+                            p[1] as f64,
+                            p[2] as f64,
+                        ));
                         let (x, y, z) = conv(wp);
                         v_offset += 1;
                         let _ = writeln!(out, "v {x:.5} {y:.5} {z:.5}");
                     }
-                    for tri in mesh.indices.chunks_exact(3) {
+                    for tri in mesh.indices.as_chunks::<3>().0 {
                         let i0 = local_base + tri[0] as usize + 1;
                         let i1 = local_base + tri[1] as usize + 1;
                         let i2 = local_base + tri[2] as usize + 1;

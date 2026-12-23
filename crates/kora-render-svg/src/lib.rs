@@ -198,12 +198,18 @@ fn render_plan_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
     for gx in (gx0..=gx1).step_by(10) {
         let (x, y0) = to_svg(DVec2::new(gx as f64, gy0 as f64));
         let (_, y1) = to_svg(DVec2::new(gx as f64, gy1 as f64));
-        let _ = writeln!(svg, "<line x1=\"{x:.1}\" y1=\"{y0:.1}\" x2=\"{x:.1}\" y2=\"{y1:.1}\"/>");
+        let _ = writeln!(
+            svg,
+            "<line x1=\"{x:.1}\" y1=\"{y0:.1}\" x2=\"{x:.1}\" y2=\"{y1:.1}\"/>"
+        );
     }
     for gy in (gy0..=gy1).step_by(10) {
         let (x0, y) = to_svg(DVec2::new(gx0 as f64, gy as f64));
         let (x1, _) = to_svg(DVec2::new(gx1 as f64, gy as f64));
-        let _ = writeln!(svg, "<line x1=\"{x0:.1}\" y1=\"{y:.1}\" x2=\"{x1:.1}\" y2=\"{y:.1}\"/>");
+        let _ = writeln!(
+            svg,
+            "<line x1=\"{x0:.1}\" y1=\"{y:.1}\" x2=\"{x1:.1}\" y2=\"{y:.1}\"/>"
+        );
     }
     svg.push_str("</g>\n");
 
@@ -264,10 +270,7 @@ fn render_plan_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
                     svg,
                     "<polygon points=\"{bs}\" fill=\"#bfe3f5\" fill-opacity=\"0.65\"/>"
                 );
-                let _ = writeln!(
-                    svg,
-                    "<polygon points=\"{bs}\" fill=\"url(#waterHatch)\"/>"
-                );
+                let _ = writeln!(svg, "<polygon points=\"{bs}\" fill=\"url(#waterHatch)\"/>");
             }
         }
         let _ = writeln!(
@@ -479,7 +482,12 @@ fn render_plan_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
         ny - 18.0
     );
 
-    svg.push_str(&hud_bar(world, "PLAN VIEW (Set-of-Mark)", opts.width, opts.height));
+    svg.push_str(&hud_bar(
+        world,
+        "PLAN VIEW (Set-of-Mark)",
+        opts.width,
+        opts.height,
+    ));
     svg.push_str("</svg>\n");
     svg
 }
@@ -497,9 +505,8 @@ fn render_iso_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
     let up = cam_dir.cross(right).normalize();
     let sun_dir = DVec3::new(0.42, -0.60, 0.72).normalize();
 
-    let project_raw = |p: DVec3| -> (DVec2, f64) {
-        (DVec2::new(p.dot(right), p.dot(up)), p.dot(cam_dir))
-    };
+    let project_raw =
+        |p: DVec3| -> (DVec2, f64) { (DVec2::new(p.dot(right), p.dot(up)), p.dot(cam_dir)) };
 
     // Gather all points for auto-framing
     let mut proj_pts: Vec<DVec2> = world
@@ -530,7 +537,11 @@ fn render_iso_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
 
     let to_screen = |p: DVec3| -> (f64, f64, f64) {
         let (uv, depth) = project_raw(p);
-        (ox + (uv.x - pb.min.x) * scale, oy + (pb.max.y - uv.y) * scale, depth)
+        (
+            ox + (uv.x - pb.min.x) * scale,
+            oy + (pb.max.y - uv.y) * scale,
+            depth,
+        )
     };
 
     // Ground parcel base
@@ -650,7 +661,10 @@ fn render_iso_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
         }
 
         for (fid, face) in &brep.faces {
-            let n_w = node.transform.transform_vector3(face.plane.normal).normalize_or_zero();
+            let n_w = node
+                .transform
+                .transform_vector3(face.plane.normal)
+                .normalize_or_zero();
             // Back-face & grazing-face cull: only keep faces strictly facing the camera.
             if n_w.dot(cam_dir) <= 1e-3 {
                 continue;
@@ -753,10 +767,14 @@ fn render_iso_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
 
     for i in 0..n_faces {
         for j in (i + 1)..n_faces {
-            if !draw_faces[i].aabb_uv.intersects(draw_faces[j].aabb_uv, -1e-4) {
+            if !draw_faces[i]
+                .aabb_uv
+                .intersects(draw_faces[j].aabb_uv, -1e-4)
+            {
                 continue;
             }
-            let overlap_pts = sample_2d_overlap_points(&draw_faces[i].poly_uv, &draw_faces[j].poly_uv);
+            let overlap_pts =
+                sample_2d_overlap_points(&draw_faces[i].poly_uv, &draw_faces[j].poly_uv);
             if overlap_pts.is_empty() {
                 continue;
             }
@@ -849,7 +867,12 @@ fn render_iso_svg(world: &SpatialWorld, opts: &RenderOptions) -> String {
         }
     }
 
-    svg.push_str(&hud_bar(world, "ISOMETRIC 3D VIEW (SketchUp Linework)", opts.width, opts.height));
+    svg.push_str(&hud_bar(
+        world,
+        "ISOMETRIC 3D VIEW (SketchUp Linework)",
+        opts.width,
+        opts.height,
+    ));
     svg.push_str("</svg>\n");
     svg
 }
@@ -863,13 +886,22 @@ fn render_elevation_svg(
     let h = opts.height as f64;
     let se = from_edge
         .and_then(|u| world.site.find_edge_by_uid(u))
-        .or_else(|| world.site.edges.iter().find(|e| e.kind == SiteEdgeKind::Water))
+        .or_else(|| {
+            world
+                .site
+                .edges
+                .iter()
+                .find(|e| e.kind == SiteEdgeKind::Water)
+        })
         .or_else(|| world.site.edges.first());
 
     let (view_label, horiz_axis, depth_axis) = if let Some(edge) = se {
         let (a, b) = world.site.edge_segment(edge.index).unwrap();
         let u = (b - a).normalize_or(DVec2::X);
-        let out_n = world.site.edge_outward_normal(edge.index).unwrap_or(-DVec2::Y);
+        let out_n = world
+            .site
+            .edge_outward_normal(edge.index)
+            .unwrap_or(-DVec2::Y);
         (
             format!("ELEVATION FROM {} ({:?})", edge.uid, edge.kind),
             DVec3::new(u.x, u.y, 0.0),
@@ -956,10 +988,16 @@ fn render_elevation_svg(
         };
         let base_rgb = part_fill_hex(sem.part);
         if let Some(b) = world.mass_world_bounds(nid) {
-            labels.push((node.uid.clone(), DVec3::new(b.center().x, b.center().y, b.max.z)));
+            labels.push((
+                node.uid.clone(),
+                DVec3::new(b.center().x, b.center().y, b.max.z),
+            ));
         }
         for (fid, face) in &brep.faces {
-            let n_w = node.transform.transform_vector3(face.plane.normal).normalize_or_zero();
+            let n_w = node
+                .transform
+                .transform_vector3(face.plane.normal)
+                .normalize_or_zero();
             if n_w.dot(depth_axis) < 0.05 {
                 continue;
             }
@@ -989,7 +1027,11 @@ fn render_elevation_svg(
         }
     }
 
-    efaces.sort_by(|a, b| a.depth.partial_cmp(&b.depth).unwrap_or(std::cmp::Ordering::Equal));
+    efaces.sort_by(|a, b| {
+        a.depth
+            .partial_cmp(&b.depth)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     for ef in efaces {
         let _ = writeln!(
             svg,

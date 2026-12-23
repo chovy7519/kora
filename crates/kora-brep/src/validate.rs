@@ -55,7 +55,7 @@ impl PlanarBRep {
         // Compute volume via divergence theorem on triangulated faces.
         let mesh = self.triangulate();
         let mut vol6 = 0.0;
-        for tri in mesh.indices.chunks_exact(3) {
+        for tri in mesh.indices.as_chunks::<3>().0 {
             let a = mesh.positions[tri[0] as usize];
             let b = mesh.positions[tri[1] as usize];
             let c = mesh.positions[tri[2] as usize];
@@ -65,7 +65,8 @@ impl PlanarBRep {
             vol6 += va.dot(vb.cross(vc));
         }
 
-        let is_watertight = !self.faces.is_empty() && open_boundary_edges == 0 && degenerate_faces == 0;
+        let is_watertight =
+            !self.faces.is_empty() && open_boundary_edges == 0 && degenerate_faces == 0;
 
         BRepValidationReport {
             vertex_count: self.verts.len(),
@@ -131,7 +132,9 @@ mod tests {
             DVec2::new(20.0, 10.0),
             DVec2::new(0.0, 10.0),
         ]);
-        box_brep.extrude_polygon_2d(&sq, 0.0, 10.0, 1, &tol).unwrap();
+        box_brep
+            .extrude_polygon_2d(&sq, 0.0, 10.0, 1, &tol)
+            .unwrap();
         let top = box_brep
             .faces
             .iter()

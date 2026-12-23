@@ -1,8 +1,8 @@
 use glam::{DVec2, DVec3};
 use kora_brep::{FaceId, FaceRole};
 use kora_math::{
-    compute_obb_2d, courtyard_ring_with_hole, ensure_ccw, inset_ring, l_shape_ring, rect_along_edge,
-    u_shape_ring, CurveKind, CurveMeta, Polygon2D,
+    compute_obb_2d, courtyard_ring_with_hole, ensure_ccw, inset_ring, l_shape_ring,
+    rect_along_edge, u_shape_ring, CurveKind, CurveMeta, Polygon2D,
 };
 use kora_semantics::{NodeId, SpatialWorld};
 use serde::{Deserialize, Serialize};
@@ -51,9 +51,7 @@ pub enum FootprintSpec {
         depth: f64,
     },
     /// Use the parcel setback envelope (uniform or per-edge default setbacks).
-    InsetParcel {
-        uniform_setback: Option<f64>,
-    },
+    InsetParcel { uniform_setback: Option<f64> },
     /// L-shaped block in local coordinates.
     LShape {
         origin: [f64; 2],
@@ -98,7 +96,10 @@ fn default_segments() -> u32 {
     24
 }
 
-pub fn resolve_footprint(spec: &FootprintSpec, world: &SpatialWorld) -> Result<Polygon2D, OpsError> {
+pub fn resolve_footprint(
+    spec: &FootprintSpec,
+    world: &SpatialWorld,
+) -> Result<Polygon2D, OpsError> {
     match spec {
         FootprintSpec::AlongSiteEdge {
             edge,
@@ -282,7 +283,9 @@ pub fn resolve_footprint(spec: &FootprintSpec, world: &SpatialWorld) -> Result<P
                     segments: (*segments).max(8),
                 },
             };
-            Ok(Polygon2D::from_outer(ensure_ccw(meta.sample_points_2d_xy())))
+            Ok(Polygon2D::from_outer(ensure_ccw(
+                meta.sample_points_2d_xy(),
+            )))
         }
         FootprintSpec::AbsolutePolygon { outer, holes } => {
             let o: Vec<DVec2> = outer.iter().map(|p| DVec2::new(p[0], p[1])).collect();
@@ -291,7 +294,9 @@ pub fn resolve_footprint(spec: &FootprintSpec, world: &SpatialWorld) -> Result<P
                 .map(|r| r.iter().map(|p| DVec2::new(p[0], p[1])).collect())
                 .collect();
             if o.len() < 3 {
-                return Err(OpsError::InvalidGeometry("polygon needs >= 3 points".into()));
+                return Err(OpsError::InvalidGeometry(
+                    "polygon needs >= 3 points".into(),
+                ));
             }
             Ok(Polygon2D::with_holes(o, h))
         }
@@ -302,7 +307,11 @@ pub fn resolve_footprint(spec: &FootprintSpec, world: &SpatialWorld) -> Result<P
 pub fn resolve_mass_nodes(selector: &str, world: &SpatialWorld) -> Vec<NodeId> {
     let s = selector.trim();
     if s == "all_masses" || s == "*" {
-        return world.mass_nodes().into_iter().map(|(id, _, _, _)| id).collect();
+        return world
+            .mass_nodes()
+            .into_iter()
+            .map(|(id, _, _, _)| id)
+            .collect();
     }
     if let Some((nid, _)) = world.node_by_uid(s) {
         return vec![nid];
@@ -351,7 +360,10 @@ pub fn resolve_mass_nodes(selector: &str, world: &SpatialWorld) -> Vec<NodeId> {
 /// - `mass:foo/facade:facing(void:court_main)`
 /// - `mass:foo/facade:facing(mass:other)`
 /// - `mass:foo/facade:cardinal(north|south|east|west)`
-pub fn resolve_faces(selector: &str, world: &SpatialWorld) -> Result<Vec<(NodeId, FaceId)>, OpsError> {
+pub fn resolve_faces(
+    selector: &str,
+    world: &SpatialWorld,
+) -> Result<Vec<(NodeId, FaceId)>, OpsError> {
     let Some((entity_part, face_part)) = selector.split_once('/') else {
         return Err(OpsError::InvalidSelector(format!(
             "face selector must have `<entity>/<face_spec>` format, got `{selector}`"
@@ -437,7 +449,10 @@ pub fn resolve_faces(selector: &str, world: &SpatialWorld) -> Result<Vec<(NodeId
                 }
             };
             for (fid, f) in &brep.faces {
-                let n_w = node.transform.transform_vector3(f.plane.normal).normalize_or_zero();
+                let n_w = node
+                    .transform
+                    .transform_vector3(f.plane.normal)
+                    .normalize_or_zero();
                 if n_w.z.abs() < 0.25 && DVec2::new(n_w.x, n_w.y).dot(target_dir) > 0.707 {
                     matches.push((nid, fid));
                 }
@@ -449,10 +464,9 @@ pub fn resolve_faces(selector: &str, world: &SpatialWorld) -> Result<Vec<(NodeId
             .and_then(|r| r.strip_suffix(')'))
         {
             if let Some(edge_uid) = target_spec.strip_prefix("edge:") {
-                let se = world
-                    .site
-                    .find_edge_by_uid(edge_uid)
-                    .ok_or_else(|| OpsError::NotFound(format!("site edge `{edge_uid}` not found")))?;
+                let se = world.site.find_edge_by_uid(edge_uid).ok_or_else(|| {
+                    OpsError::NotFound(format!("site edge `{edge_uid}` not found"))
+                })?;
                 let out_n = world
                     .site
                     .edge_outward_normal(se.index)
@@ -464,7 +478,10 @@ pub fn resolve_faces(selector: &str, world: &SpatialWorld) -> Result<Vec<(NodeId
                             facing_site_edge: Some(idx)
                         }) if idx == se.index
                     );
-                    let n_w = node.transform.transform_vector3(f.plane.normal).normalize_or_zero();
+                    let n_w = node
+                        .transform
+                        .transform_vector3(f.plane.normal)
+                        .normalize_or_zero();
                     let aligned = n_w.z.abs() < 0.25 && DVec2::new(n_w.x, n_w.y).dot(out_n) > 0.75;
                     if is_tagged || aligned {
                         matches.push((nid, fid));
@@ -484,17 +501,18 @@ pub fn resolve_faces(selector: &str, world: &SpatialWorld) -> Result<Vec<(NodeId
                 };
                 let mut best: Option<(f64, FaceId)> = None;
                 for (fid, f) in &brep.faces {
-                    let n_w = node.transform.transform_vector3(f.plane.normal).normalize_or_zero();
+                    let n_w = node
+                        .transform
+                        .transform_vector3(f.plane.normal)
+                        .normalize_or_zero();
                     if n_w.z.abs() >= 0.25 {
                         continue;
                     }
                     let c_w = node.transform.transform_point3(brep.face_centroid(fid));
                     let to_t = (target_center - DVec2::new(c_w.x, c_w.y)).normalize_or_zero();
                     let score = DVec2::new(n_w.x, n_w.y).dot(to_t);
-                    if score > 0.65 {
-                        if best.map_or(true, |(bs, _)| score > bs) {
-                            best = Some((score, fid));
-                        }
+                    if score > 0.65 && best.is_none_or(|(bs, _)| score > bs) {
+                        best = Some((score, fid));
                     }
                 }
                 if let Some((_, fid)) = best {

@@ -1,8 +1,13 @@
 [package]
 name = "kora-brep"
+description = "Non-manifold SlotMap + SmallVec PlanarBRep kernel with SketchUp-style push/pull, imprint, slice, and coplanar healing"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 glam.workspace = true

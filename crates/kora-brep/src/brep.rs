@@ -437,7 +437,7 @@ impl PlanarBRep {
                         .partial_cmp(&b.dot(tangent))
                         .unwrap_or(std::cmp::Ordering::Equal)
                 });
-                for pair in crossings.chunks_exact(2) {
+                for pair in crossings.as_chunks::<2>().0 {
                     let p0 = pair[0];
                     let p1 = pair[1];
                     area_sum += 0.5 * (p0.x * p1.y - p1.x * p0.y);
@@ -471,7 +471,8 @@ impl PlanarBRep {
             .collect();
 
         // Bottom cap (normal -Z: outer reversed to CW from +Z view, holes reversed to CCW from +Z view)
-        let mut bottom_outer: Vec<DVec3> = outer.iter().map(|p| DVec3::new(p.x, p.y, base_z)).collect();
+        let mut bottom_outer: Vec<DVec3> =
+            outer.iter().map(|p| DVec3::new(p.x, p.y, base_z)).collect();
         bottom_outer.reverse();
         let bottom_holes: Vec<Vec<DVec3>> = holes
             .iter()
@@ -484,7 +485,11 @@ impl PlanarBRep {
         self.add_face(
             &bottom_outer,
             &bottom_holes,
-            FaceProvenance::named(txn_id, ProvenanceKind::InitialCap { is_top: false }, "bottom"),
+            FaceProvenance::named(
+                txn_id,
+                ProvenanceKind::InitialCap { is_top: false },
+                "bottom",
+            ),
             Some(if base_z > 0.5 {
                 FaceRole::Soffit
             } else {
@@ -573,7 +578,10 @@ impl PlanarBRep {
     pub fn add_curve_edges(&mut self, kind: CurveKind, tol: &Tolerance) -> Result<u32, BRepError> {
         let id = self.next_curve_id;
         self.next_curve_id += 1;
-        let meta = CurveMeta { id, kind: kind.clone() };
+        let meta = CurveMeta {
+            id,
+            kind: kind.clone(),
+        };
         let pts = meta.sample_points_3d();
         if pts.len() < 2 {
             return Err(BRepError::DegeneratePolygon("curve has < 2 points".into()));
@@ -583,7 +591,11 @@ impl PlanarBRep {
             .iter()
             .map(|&p| self.find_or_insert_vertex(p, tol))
             .collect();
-        let seg_count = if is_closed { v_ids.len() } else { v_ids.len() - 1 };
+        let seg_count = if is_closed {
+            v_ids.len()
+        } else {
+            v_ids.len() - 1
+        };
         let mut edge_ids = Vec::with_capacity(seg_count);
         for i in 0..seg_count {
             let v0 = v_ids[i];

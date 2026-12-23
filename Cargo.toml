@@ -13,7 +13,11 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.88"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/chovy7519/kora"
+keywords = ["cad", "brep", "spatial", "urban-design", "mcp"]
+categories = ["graphics", "mathematics", "simulation", "wasm"]
 
 [workspace.dependencies]
 glam = { version = "0.29", features = ["serde"] }

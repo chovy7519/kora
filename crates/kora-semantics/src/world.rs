@@ -70,20 +70,14 @@ impl SpatialWorld {
         if let Some(EntityHandle::Node(nid)) = self.uid_index.get(uid) {
             return self.nodes.get(*nid).map(|n| (*nid, n));
         }
-        self.nodes
-            .iter()
-            .find(|(_, n)| n.uid == uid)
-            .map(|(id, n)| (id, n))
+        self.nodes.iter().find(|(_, n)| n.uid == uid)
     }
 
     pub fn void_by_uid(&self, uid: &str) -> Option<(VoidId, &VoidEntity)> {
         if let Some(EntityHandle::Void(vid)) = self.uid_index.get(uid) {
             return self.voids.get(*vid).map(|v| (*vid, v));
         }
-        self.voids
-            .iter()
-            .find(|(_, v)| v.uid == uid)
-            .map(|(id, v)| (id, v))
+        self.voids.iter().find(|(_, v)| v.uid == uid)
     }
 
     pub fn mass_nodes(&self) -> Vec<(NodeId, &SceneNode, DefId, &MassSemantics)> {
@@ -191,7 +185,10 @@ impl SpatialWorld {
         for (fid, face) in &brep.faces {
             if face.plane.normal.z < -0.8 && !face.holes.is_empty() {
                 let pts = brep.face_outer_points(fid);
-                let avg_z = pts.iter().map(|&p| node.transform.transform_point3(p).z).sum::<f64>()
+                let avg_z = pts
+                    .iter()
+                    .map(|&p| node.transform.transform_point3(p).z)
+                    .sum::<f64>()
                     / pts.len().max(1) as f64;
                 if (avg_z - bounds.min.z).abs() < 1.5 {
                     return brep
@@ -260,13 +257,16 @@ impl SpatialWorld {
         for snap in &snaps {
             let transform = self.nodes[snap.nid].transform;
             // Per edge: (projected 1D intervals along edge, min_setback, min_angle_deg)
-            let mut best_per_edge: HashMap<u32, (Vec<(f64, f64)>, f64, f64)> = HashMap::new();
+            type EdgeFrontageAcc = (Vec<(f64, f64)>, f64, f64);
+            let mut best_per_edge: HashMap<u32, EdgeFrontageAcc> = HashMap::new();
 
             if let Some(def) = self.defs.get_mut(snap.def_id) {
                 let face_ids: Vec<_> = def.brep.faces.keys().collect();
                 for fid in face_ids {
                     let face_normal_local = def.brep.faces[fid].plane.normal;
-                    let n_world = transform.transform_vector3(face_normal_local).normalize_or_zero();
+                    let n_world = transform
+                        .transform_vector3(face_normal_local)
+                        .normalize_or_zero();
                     if n_world.z.abs() >= 0.25 {
                         continue; // skip roofs/ground/soffits
                     }
@@ -325,9 +325,11 @@ impl SpatialWorld {
                     }
 
                     if let Some((eidx, ekind, dist, angle_deg, cmin, cmax)) = best_edge {
-                        let entry = best_per_edge
-                            .entry(eidx)
-                            .or_insert((Vec::new(), f64::INFINITY, angle_deg));
+                        let entry = best_per_edge.entry(eidx).or_insert((
+                            Vec::new(),
+                            f64::INFINITY,
+                            angle_deg,
+                        ));
                         entry.0.push((cmin, cmax));
                         entry.1 = entry.1.min(dist);
                         entry.2 = entry.2.min(angle_deg);
@@ -372,7 +374,8 @@ impl SpatialWorld {
 
             for (eidx, (mut intervals, min_setback, angle_deg)) in best_per_edge {
                 // Merge 1D intervals so stacked floors / stepped tiers never double-count frontage length.
-                intervals.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+                intervals
+                    .sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
                 let mut frontage_len = 0.0;
                 let mut cur: Option<(f64, f64)> = None;
                 for (a, b) in intervals {
@@ -411,7 +414,8 @@ impl SpatialWorld {
                     .floors
                     .floor_sample_elevations(snap.bounds.min.z, snap.bounds.max.z);
                 if zs.len() >= 2 {
-                    let areas: Vec<f64> = zs.iter().map(|&z| brep.horizontal_slice_area(z)).collect();
+                    let areas: Vec<f64> =
+                        zs.iter().map(|&z| brep.horizontal_slice_area(z)).collect();
                     let first_a = areas[0];
                     let mut distinct_tiers = 1u32;
                     let mut prev = first_a;
@@ -428,7 +432,8 @@ impl SpatialWorld {
                             .find(|e| e.kind == SiteEdgeKind::Water)
                             .or_else(|| site_edges.first());
                         if let Some(se) = target_edge {
-                            let est_depth = ((first_a - *areas.last().unwrap_or(&first_a)).max(0.0)
+                            let est_depth = ((first_a - *areas.last().unwrap_or(&first_a))
+                                .max(0.0)
                                 / snap.bounds.size().x.max(snap.bounds.size().y).max(1.0))
                             .max(1.5);
                             auto_relations.push(SpatialRelation {
@@ -458,8 +463,12 @@ impl SpatialWorld {
                 if (a.bounds.min.z - b.bounds.max.z).abs() <= 0.4
                     && a.bounds.xy().intersects(b.bounds.xy(), -0.1)
                 {
-                    let ox = (a.bounds.max.x.min(b.bounds.max.x) - a.bounds.min.x.max(b.bounds.min.x)).max(0.0);
-                    let oy = (a.bounds.max.y.min(b.bounds.max.y) - a.bounds.min.y.max(b.bounds.min.y)).max(0.0);
+                    let ox = (a.bounds.max.x.min(b.bounds.max.x)
+                        - a.bounds.min.x.max(b.bounds.min.x))
+                    .max(0.0);
+                    let oy = (a.bounds.max.y.min(b.bounds.max.y)
+                        - a.bounds.min.y.max(b.bounds.min.y))
+                    .max(0.0);
                     let overlap_area = ox * oy;
                     if overlap_area > 4.0 {
                         connected_pairs.insert((a.uid.clone(), b.uid.clone()));
@@ -498,7 +507,8 @@ impl SpatialWorld {
                     connected_pairs.insert((br.uid.clone(), m.uid.clone()));
                     connected_pairs.insert((m.uid.clone(), br.uid.clone()));
                 }
-                let fl = (br.bounds.min.z / self.site.controls.default_floor_height.max(1.0)).round() as u32;
+                let fl = (br.bounds.min.z / self.site.controls.default_floor_height.max(1.0))
+                    .round() as u32;
                 auto_relations.push(SpatialRelation {
                     kind: RelationKind::Bridges {
                         bridge_uid: br.uid.clone(),

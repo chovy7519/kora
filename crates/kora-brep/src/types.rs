@@ -56,13 +56,29 @@ impl EdgeFlags {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ProvenanceKind {
-    InitialCap { is_top: bool },
-    ExtrudedSide { source_edge_idx: u32 },
-    ExtrudedHoleWall { hole_idx: u32, source_edge_idx: u32 },
-    SplitChild { parent_name: Option<String>, sub_index: u16 },
-    OffsetInner { parent_name: Option<String> },
-    OffsetRing { parent_name: Option<String> },
-    CarvedWall { void_uid: String },
+    InitialCap {
+        is_top: bool,
+    },
+    ExtrudedSide {
+        source_edge_idx: u32,
+    },
+    ExtrudedHoleWall {
+        hole_idx: u32,
+        source_edge_idx: u32,
+    },
+    SplitChild {
+        parent_name: Option<String>,
+        sub_index: u16,
+    },
+    OffsetInner {
+        parent_name: Option<String>,
+    },
+    OffsetRing {
+        parent_name: Option<String>,
+    },
+    CarvedWall {
+        void_uid: String,
+    },
     HealedMerge,
     Custom,
 }

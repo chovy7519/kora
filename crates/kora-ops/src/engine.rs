@@ -444,11 +444,7 @@ impl KoraEngine {
                     part: *part,
                     origin: SemanticOrigin::AiAuthored,
                     program_mix: program.clone(),
-                    floors: FloorStructure::new(
-                        resolved_base_z,
-                        typical_fh,
-                        *ground_floor_height,
-                    ),
+                    floors: FloorStructure::new(resolved_base_z, typical_fh, *ground_floor_height),
                     tags: tags.clone(),
                 };
                 let nid = world.nodes.insert(SceneNode {
@@ -464,9 +460,7 @@ impl KoraEngine {
                     },
                 });
                 world.root_nodes.push(nid);
-                world
-                    .uid_index
-                    .insert(uid.clone(), EntityHandle::Node(nid));
+                world.uid_index.insert(uid.clone(), EntityHandle::Node(nid));
                 created.push(uid.clone());
                 semantic_updates.push(format!(
                     "Placed `{uid}` ({:?}, {}F, {:.1}m..{:.1}m, footprint={:.0}m²)",
@@ -545,7 +539,8 @@ impl KoraEngine {
                                 && f.plane.normal.z.abs() < 0.25
                             {
                                 preserved_controls.push((
-                                    DVec2::new(f.plane.normal.x, f.plane.normal.y).normalize_or_zero(),
+                                    DVec2::new(f.plane.normal.x, f.plane.normal.y)
+                                        .normalize_or_zero(),
                                     fc.clone(),
                                 ));
                             }
@@ -678,7 +673,8 @@ impl KoraEngine {
                             &self.tol,
                         )?;
                         if let Some(f) = stepped_brep.faces.get_mut(fid) {
-                            let n2 = DVec2::new(f.plane.normal.x, f.plane.normal.y).normalize_or_zero();
+                            let n2 =
+                                DVec2::new(f.plane.normal.x, f.plane.normal.y).normalize_or_zero();
                             for (pn, fc) in &preserved_controls {
                                 if n2.dot(*pn) > 0.9 {
                                     f.facade = Some(fc.clone());
@@ -774,12 +770,16 @@ impl KoraEngine {
             } => {
                 let poly = resolve_footprint(footprint, world)?;
                 // If carving a ground StiltSpace through a target mass, physically carve the lower tier of that mass!
-                if let (Some(mass_uid), VoidKind::StiltSpace { clearance_height, .. }) =
-                    (target_mass, void_kind)
+                if let (
+                    Some(mass_uid),
+                    VoidKind::StiltSpace {
+                        clearance_height, ..
+                    },
+                ) = (target_mass, void_kind)
                 {
-                    let (nid, _) = world
-                        .node_by_uid(mass_uid)
-                        .ok_or_else(|| OpsError::NotFound(format!("mass `{mass_uid}` not found")))?;
+                    let (nid, _) = world.node_by_uid(mass_uid).ok_or_else(|| {
+                        OpsError::NotFound(format!("mass `{mass_uid}` not found"))
+                    })?;
                     if world.nodes[nid].locked {
                         return Err(OpsError::LockedEntity(mass_uid.clone()));
                     }
@@ -797,12 +797,18 @@ impl KoraEngine {
                     let cut_half_w = (void_obb.width.min(void_obb.depth) * 0.5).max(3.0);
                     let vc = void_obb.center;
 
-                    let left_leg = clip_polygon_halfplane(&mass_ring, vc - axis * cut_half_w, -axis);
-                    let right_leg = clip_polygon_halfplane(&mass_ring, vc + axis * cut_half_w, axis);
-                    let stilt_strip_1 = clip_polygon_halfplane(&mass_ring, vc - axis * cut_half_w, axis);
-                    let stilt_strip = clip_polygon_halfplane(&stilt_strip_1, vc + axis * cut_half_w, -axis);
+                    let left_leg =
+                        clip_polygon_halfplane(&mass_ring, vc - axis * cut_half_w, -axis);
+                    let right_leg =
+                        clip_polygon_halfplane(&mass_ring, vc + axis * cut_half_w, axis);
+                    let stilt_strip_1 =
+                        clip_polygon_halfplane(&mass_ring, vc - axis * cut_half_w, axis);
+                    let stilt_strip =
+                        clip_polygon_halfplane(&stilt_strip_1, vc + axis * cut_half_w, -axis);
 
-                    let stilt_h = clearance_height.min((bounds.max.z - bounds.min.z) * 0.5).max(3.6);
+                    let stilt_h = clearance_height
+                        .min((bounds.max.z - bounds.min.z) * 0.5)
+                        .max(3.6);
                     let mid_z = bounds.min.z + stilt_h;
                     let top_z = bounds.max.z;
 
@@ -847,8 +853,10 @@ impl KoraEngine {
                     for (leg_name, leg_ring) in [("leg_l", &left_leg), ("leg_r", &right_leg)] {
                         if leg_ring.len() >= 3 && signed_area(leg_ring).abs() > 10.0 {
                             let ccw = ensure_ccw(leg_ring.clone());
-                            let mut bot: Vec<DVec3> =
-                                ccw.iter().map(|p| DVec3::new(p.x, p.y, bounds.min.z)).collect();
+                            let mut bot: Vec<DVec3> = ccw
+                                .iter()
+                                .map(|p| DVec3::new(p.x, p.y, bounds.min.z))
+                                .collect();
                             bot.reverse();
                             carved.add_face(
                                 &bot,
@@ -1182,7 +1190,13 @@ impl KoraEngine {
                     let top_faces = resolve_faces(&format!("{target}/top"), world)?;
                     for (tnid, fid) in top_faces {
                         if let Some(brep) = world.brep_for_node_mut(tnid) {
-                            brep.push_pull_face(fid, dz, PushPullMode::MoveFace, txn_id, &self.tol)?;
+                            brep.push_pull_face(
+                                fid,
+                                dz,
+                                PushPullMode::MoveFace,
+                                txn_id,
+                                &self.tol,
+                            )?;
                         }
                     }
                 }
@@ -1243,7 +1257,9 @@ impl KoraEngine {
                             let allowed = face
                                 .facade
                                 .as_ref()
-                                .map(|existing| existing.origin.can_be_overwritten_by(control.origin))
+                                .map(|existing| {
+                                    existing.origin.can_be_overwritten_by(control.origin)
+                                })
                                 .unwrap_or(true);
                             if allowed {
                                 face.facade = Some(control.clone());
